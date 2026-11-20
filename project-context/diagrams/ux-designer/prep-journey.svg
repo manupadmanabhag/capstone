@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1200 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="prep-journey-title prep-journey-desc" id="prep-journey-root">
+      <title id="prep-journey-title">Prep brief: fill, wait, read</title>
+      <desc id="prep-journey-desc">Journey of an account executive across five stages: fill intake, enter account and objective, run prep, see the brief ready, and read cited claims. Sentiment stays neutral through intake, dips to medium-low while prep runs with no partial brief, then rises to medium-high when the cited brief is ready. Pain markers sit only on the wait.</desc>
+  <defs>
+      <style>#prep-journey-root { --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', ui-serif, Georgia, serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #prep-journey-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #prep-journey-root .subtitle { font-size: 0.95rem;
+      line-height: 1.5;
+      color: var(--color-muted);
+      max-width: 62ch;
+      margin-bottom: 1.5rem; }
+      #prep-journey-root .diagram-container { width: 100%; overflow-x: auto; }</style>
+  </defs>
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <text x="164" y="36" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STAGE 1</text>
+      <text x="164" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Fill intake</text>
+
+      <text x="388" y="36" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STAGE 2</text>
+      <text x="388" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Enter fields</text>
+
+      <text x="612" y="36" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STAGE 3</text>
+      <text x="612" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Run prep</text>
+
+      <text x="836" y="36" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STAGE 4</text>
+      <text x="836" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Brief ready</text>
+
+      <text x="1060" y="36" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STAGE 5</text>
+      <text x="1060" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Read brief</text>
+
+      <line x1="64" y1="96" x2="1160" y2="96" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+      <line x1="64" y1="176" x2="1160" y2="176" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+      <line x1="64" y1="256" x2="1160" y2="256" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+      <text x="56" y="100" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.10em">HIGH</text>
+      <text x="56" y="180" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.10em">NEUTRAL</text>
+      <text x="56" y="260" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.10em">LOW</text>
+
+      <polyline points="164,176 388,176" fill="none" stroke="#4f5d75" stroke-width="1.5" stroke-linejoin="round"/>
+      <polyline points="388,176 612,216" fill="none" stroke="#bf4520" stroke-width="1.5" stroke-linejoin="round"/>
+      <polyline points="612,216 836,136 1060,136" fill="none" stroke="#4f5d75" stroke-width="1.5" stroke-linejoin="round"/>
+
+      <circle cx="164" cy="176" r="5" fill="#4f5d75"/>
+      <circle cx="388" cy="176" r="5" fill="#4f5d75"/>
+      <circle cx="612" cy="216" r="5" fill="#bf4520"/>
+      <circle cx="836" cy="136" r="5" fill="#4f5d75"/>
+      <circle cx="1060" cy="136" r="5" fill="#4f5d75"/>
+
+      <line x1="64" y1="280" x2="1160" y2="280" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+      <line x1="64" y1="368" x2="1160" y2="368" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+      <line x1="64" y1="424" x2="1160" y2="424" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+
+      <text x="56" y="328" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.14em">ACTIONS</text>
+      <text x="68" y="400" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.08em">TOUCHPOINTS</text>
+      <text x="56" y="456" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.14em">STATE</text>
+
+      <text x="164" y="308" fill="#2d3142" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Open the intake form</text>
+      <text x="388" y="308" fill="#2d3142" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Enter account and objective</text>
+      <text x="612" y="308" fill="#2d3142" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Press Run prep</text>
+      <text x="836" y="308" fill="#2d3142" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">See the run complete</text>
+      <text x="1060" y="308" fill="#2d3142" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Read cited claims</text>
+
+      <rect x="520" y="320" width="184" height="16" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="0.8" stroke-dasharray="3,3" fill-opacity="0.08" stroke-opacity="0.50"/>
+      <text x="612" y="331" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">MAY WAIT 45 S</text>
+      <rect x="520" y="340" width="184" height="16" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="0.8" stroke-dasharray="3,3" fill-opacity="0.08" stroke-opacity="0.50"/>
+      <text x="612" y="351" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">NO PARTIAL BRIEF</text>
+
+      <text x="164" y="400" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/meetings/new</text>
+      <text x="388" y="400" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Intake form</text>
+      <text x="612" y="400" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Running screen</text>
+      <text x="836" y="400" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Results screen</text>
+      <text x="1060" y="400" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Pre-meeting brief</text>
+
+      <text x="164" y="456" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">idle</text>
+      <text x="388" y="456" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">idle</text>
+      <text x="612" y="456" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">running</text>
+      <text x="836" y="456" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">done</text>
+      <text x="1060" y="456" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">done</text>
+
+      <line x1="40" y1="488" x2="1160" y2="488" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+      <text x="40" y="508" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+
+      <line x1="40" y1="532" x2="56" y2="532" stroke="#4f5d75" stroke-width="1.5"/>
+      <circle cx="48" cy="532" r="3" fill="#4f5d75"/>
+      <text x="64" y="536" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Sentiment curve</text>
+
+      <line x1="220" y1="532" x2="236" y2="532" stroke="#bf4520" stroke-width="1.5"/>
+      <circle cx="228" cy="532" r="3" fill="#bf4520"/>
+      <text x="244" y="536" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Trough — the wait</text>
+
+      <rect x="420" y="526" width="16" height="8" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="0.8" stroke-dasharray="3,3" fill-opacity="0.08" stroke-opacity="0.50"/>
+      <text x="444" y="536" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Pain marker</text>
+    </svg>
