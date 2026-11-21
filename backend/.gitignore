@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.crewai-storage/
+*.egg-info/

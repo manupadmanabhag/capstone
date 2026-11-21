@@ -1,0 +1,75 @@
+research:
+  description: >
+    Collect public notes for this meeting. Call the web_search tool.
+    This step does not write the brief.
+
+    Inputs (do not invent extra fields):
+    - account: {account}
+    - objective: {objective}
+    - attendees: {attendees}
+
+    Rules:
+    - Call web_search at least once unless the tool reports its cap.
+    - Copy the tool's lines into the answer. Never invent a source_uri.
+    - The tool is a fixture index, not a live web search. Do not add facts
+      the tool did not return.
+    - Stop when the tool has returned notes, or when it says cap hit,
+      empty search, or search_failure.
+    - Do not draft the brief, an email, a Slack message, or CRM text.
+    - Use no tool except web_search.
+
+  expected_output: >
+    Plain text and nothing else (no JSON, no markdown fence).
+    Include the tool's search_failure line and every source_uri line it
+    returned. Done means a reader can point at each source_uri or at a
+    search_failure or empty-search line. If the tool returned no URI, the
+    answer is only that failure or empty-search line.
+
+  agent: public_researcher
+
+compose_brief:
+  description: >
+    Produce the pre-meeting brief from intake fields and research notes.
+
+    Inputs (do not invent extra fields):
+    - account: {account}
+    - objective: {objective}
+    - attendees: {attendees}
+    - research_notes: {research_notes}
+
+    research_notes is the research step's output, passed in by the Flow.
+    Do not search. You have no tools.
+
+    Rules:
+    - Use only research_notes plus the intake fields above.
+    - Every factual claim presented as a fact MUST include claim_text and a
+      real source_uri from the notes. If there is no URI, put the text in
+      claims without source_uri (unverified) or omit it. Never invent a URI.
+    - suggestions are talking points labelled as not facts. No URIs on them.
+    - Echo account, objective, and attendees from intake. Do not research new
+      attendees.
+    - Do not mention sending email, posting to Slack, or writing CRM.
+    - If research_notes are empty or say search failed, still return valid JSON
+      with search_failure true when notes indicate a search outage, otherwise
+      false. Prefer empty cited claims over fabricated sources.
+
+  expected_output: >
+    A single JSON object and nothing else (no markdown fence). Keys:
+    {
+      "search_failure": boolean,
+      "brief": string,
+      "account": string,
+      "objective": string,
+      "attendees": [{"name": string, "title": string, "company": string, "work_email": string}],
+      "claims": [{"claim_text": string, "source_uri": string (optional)}],
+      "suggestions": [string],
+      "cited_claim_count": number,
+      "factual_claim_count": number
+    }
+    cited_claim_count is how many claims include source_uri.
+    factual_claim_count is cited plus unverified plus omitted factual items
+    you considered. The UI renders claims with URI as facts, claims without
+    URI as unverified, and suggestions separately.
+    Done means those keys are present and the JSON parses. Prose is not done.
+
+  agent: brief_composer

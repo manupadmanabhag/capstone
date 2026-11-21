@@ -1,0 +1,18 @@
+[project]
+name = "mea-prep"
+version = "0.1.0"
+description = "Meeting Enablement Assistant — Sprint 3 CrewAI specialists (prep brief)"
+requires-python = ">=3.10"
+dependencies = [
+  "crewai>=0.80.0,<1",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mea_prep = ["config/*.yaml"]

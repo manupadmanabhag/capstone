@@ -90,6 +90,21 @@ Named model roles are **workflow steps** except PublicResearcher. The sequence i
 - **Minimum data in the context window**: business-contact fields, meeting objective, current mock-CRM triple (stage, next step, notes), the active transcript **or** research notes for that step, and the output schema. No home address, personal mobile, or private social dumps (MN-004).
 - **Identity**: local operator identity from the API/session in **server-side code**, never from prompt text. Manager may read; cannot override AE reject in MVP.
 
+**LLM by role (context is a design choice).** Prompts are architecture: role, goal, and backstory live in `config/agents.yaml`; the unit of work (inputs, constraints, `expected_output`) lives in `config/tasks.yaml`. “Done” is a schema-valid artifact, not a chat reply. Do not paste the full meeting corpus, SERP dump, or later-packet fields into a step that does not own them.
+
+| Role | In the window | Leave out | Done when |
+|------|---------------|-----------|-----------|
+| PublicResearcher | Account name, attendee **business** identity (name, title, company), meeting objective, search/fetch allowlist and caps | Transcript, mock CRM, email/Slack drafts, raw HTML after notes are extracted, operator identity | Sourced notes sufficient for brief sections, **or** a documented stop (search/fetch cap, ~40 s, empty search, tool error). No invented URIs. |
+| BriefComposer | Intake identity + **research notes only** + claim/suggestion output schema | Tools, SERP pages, transcript, CRM triple, approval UI copy | JSON: `claims[]` (`claim_text` + `source_uri` or omit/`unverified`), `suggestions[]` labelled not-facts, counts for cited vs factual. Invalid JSON is a failed step, not a brief. |
+| TranscriptSummarizer (later) | Transcript text + summary schema | Research notes, CRM write, send tools | Schema-valid summary object |
+| ActionItemExtractor (later) | Transcript + summary | Email body, CRM patch | Rows with owner and due date or `due_date_unknown` |
+| FollowUpDrafter / SlackUpdateDrafter (later) | Summary + committed or drafted actions | SMTP/Slack clients | Unsent draft objects (`send_ready` / `post_ready` stay false) |
+| CrmProposalWriter (later) | Transcript quotes + mock CRM **read** | Write tools, email | Diff proposal only; store unchanged |
+
+**Knowledge extension.** This capstone has **no private knowledge corpus** (no tenant docs, no indexed CRM, no meeting archive). Do **not** add RAG, embeddings, or a vector store. Public pages are reached with allowlisted `web_search` / `fetch_url` on PublicResearcher only; retrieved text is untrusted input (CR-002), not a retrieval index. Synthetic fixtures are operator-supplied files, not retrieved knowledge.
+
+**First backend increment (Sprint 3).** The tree has **two** specialists (`PublicResearcher`, `BriefComposer`) and **two** tasks (`research`, `compose_brief`). `PrepFlow` orders `research`, then `compose_brief`. The handoff is `research_notes` on Flow state. Each step is a one-task crew with `Process.sequential`. `allow_delegation` stays false. There is no manager. Remaining runtime roles stay specified here and are not Crew tasks until a later increment. Live search is not bound.
+
 ---
 
 ### Control Register
@@ -390,6 +405,8 @@ Error propagation: tool/model failure → envelope on the artifact card; approva
 - Talking points in the brief are **labelled suggestions**, not facts (F-PREP).  
 - Search-API invoices are **logged separately** from model `estimated_usd`; they count toward the **spirit** of the USD 20 envelope if material.  
 - Optional Slack draft is in architecture so HITL-MSG has a home; shipping it is P1.  
+- LLM lessons (model selection / context, prompting as architecture, knowledge extension) do **not** reverse Pattern Decision. They tighten per-role windows and confirm **no RAG**. Public search remains a tool, not an index.  
+- The prep slice in the tree is two YAML agents and two tasks (`research`, `compose_brief`), ordered by `PrepFlow` (handoff `research_notes` on Flow state). `web_search` is bound as a fixture stub: cap of 6, no HTTP, only `https://example.com/stub-search`. `SERPER_API_KEY` is still unused. `fetch_url` is not bound. FastAPI is still later. Transcript, actions, email, Slack, CRM, and HITL are still later.  
 - First architecture figure uses shipped Diagram Design tokens (paper `#f5f5f5`, ink `#2d3142`, accent `#bf4520`) and system fonts; no project `.diagram-design` profile.  
 - `AAMAD_TARGET_RUNTIME` was unset in the architect shell; resolved to `crewai` from `aamad.config.yml` and operator instruction, then exported in session.  
 
@@ -397,11 +414,23 @@ Error propagation: tool/model failure → envelope on the artifact card; approva
 
 - Exact search vendor (Serper vs equivalent) at Build — env name `SERPER_API_KEY` is the placeholder.  
 - SQLite vs JSON files for the local store — `@project.mgr` / `@backend.eng` may pick without changing this pattern.  
-- Whether `@ux.designer` requires streaming for the 45 s prep wait.  
+- Streaming for the 45 s prep wait: **closed** in `ux.md` — elapsed time and “Nothing is sent”; no token stream.  
 - LinkedIn / personal-profile scraping vs company-site news (MRD); MVP uses whatever the search API returns and still treats it as untrusted.  
 - Geographic/legal scope of public sources.  
 
 ## Audit
+
+- Timestamp: 2026-11-20T00:10:00-05:00
+- Persona id: `system-arch`
+- Actions: align the Sprint 3 increment note and the first-scaffold assumption to the prep slice already in the tree (`research` and `compose_brief`; `PrepFlow` handoff `research_notes`; one-task `Process.sequential` crews; `allow_delegation` false; no manager; fixture `web_search`). Pattern Decision, Work Ownership, Control Register, and the post-meeting path unchanged.
+- Resolved `AAMAD_TARGET_RUNTIME`: **crewai**
+- Prompt Trace: Operator asked to replace the two sentences that still described one `compose_brief` task and a future Flow. Sources read: `backend/src/mea_prep/flow.py`, `crew.py`, `config/tasks.yaml`, `config/agents.yaml`, `tools/web_search.py`, `project-context/2.build/backend.md`. No application code edited. No secret values.
+
+- Timestamp: 2026-11-19T23:50:00-05:00
+- Persona id: `system-arch` (operator-requested SAD update from LLM-by-role lessons)
+- Actions: tighten Model and Context Strategy — per-role windows, prompts-as-YAML, no private RAG; record Sprint 3 two-agent / one-task increment; close streaming open question via `ux.md`
+- Resolved `AAMAD_TARGET_RUNTIME`: **crewai**
+- Prompt Trace: Operator asked to read context/prompting/knowledge lessons against SAD LLM-by-role, update only if mind changed, then start backend with two specialists and one unit of work. Pattern Decision unchanged. No secret values.
 
 - Timestamp: 2026-11-12T11:52:00-05:00  
 - Persona id: `system-arch`  

@@ -1,0 +1,18 @@
+{
+  "inputs": {
+    "account": "Northwind Analytical",
+    "objective": "Confirm whether their ops team will pilot an onboarding workflow this quarter.",
+    "attendees": [
+      {
+        "name": "Priya Shah",
+        "title": "VP Operations",
+        "company": "Northwind Analytical",
+        "work_email": "priya.shah@northwind.example"
+      }
+    ]
+  },
+  "research_notes": "search_failure=false | stub_index=true | search_call_count=1  \nsource_uri=https://example.com/stub-search | Fixture note only. No live index was queried. Query was: Northwind Analytical Priya Shah",
+  "brief": "{\"search_failure\": false, \"brief\": \"Discussion with Priya Shah to confirm whether Northwind Analytical's operations team will pilot an onboarding workflow this quarter.\", \"account\": \"Northwind Analytical\", \"objective\": \"Confirm whether their ops team will pilot an onboarding workflow this quarter.\", \"attendees\": [{\"name\": \"Priya Shah\", \"title\": \"VP Operations\", \"company\": \"Northwind Analytical\", \"work_email\": \"priya.shah@northwind.example\"}], \"claims\": [], \"suggestions\": [\"Discuss the potential benefits of the onboarding workflow.\", \"Ask about any challenges they foresee with the pilot.\", \"Inquire about their timeline for implementation.\"], \"cited_claim_count\": 0, \"factual_claim_count\": 0}",
+  "search_call_count": 1,
+  "result": "{\"search_failure\": false, \"brief\": \"Discussion with Priya Shah to confirm whether Northwind Analytical's operations team will pilot an onboarding workflow this quarter.\", \"account\": \"Northwind Analytical\", \"objective\": \"Confirm whether their ops team will pilot an onboarding workflow this quarter.\", \"attendees\": [{\"name\": \"Priya Shah\", \"title\": \"VP Operations\", \"company\": \"Northwind Analytical\", \"work_email\": \"priya.shah@northwind.example\"}], \"claims\": [], \"suggestions\": [\"Discuss the potential benefits of the onboarding workflow.\", \"Ask about any challenges they foresee with the pilot.\", \"Inquire about their timeline for implementation.\"], \"cited_claim_count\": 0, \"factual_claim_count\": 0}"
+}
