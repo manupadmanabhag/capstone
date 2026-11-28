@@ -1,6 +1,6 @@
 # Backend — prep Flow (research, then brief)
 
-CrewAI adapter. Pattern Decision is **workflow**: a Flow orders the steps, and each step is a sequential crew. This slice is the prep path only: `research` then `compose_brief`. It does not add FastAPI, live search, HITL, or the post-meeting packet.
+CrewAI adapter. Pattern Decision is **workflow**: a Flow orders the steps, and each step is a sequential crew. This slice is the prep path only: `research` then `compose_brief`. Live search, HITL, and the post-meeting packet are still absent. `POST /prep` lives in `backend/src/mea_prep/api.py`.
 
 **Resolved runtime**: `crewai` (`AAMAD_TARGET_RUNTIME` unset in this shell; `aamad.config.yml` `runtime.target: crewai`). Installed library in the local `backend/.venv` was CrewAI **0.203.2** (satisfies `crewai>=0.80.0,<1`).
 
@@ -56,7 +56,7 @@ CrewAI adapter. Pattern Decision is **workflow**: a Flow orders the steps, and e
 - Collaboration for this workflow is the Flow handoff. Delegation stays off so the agents are not a mesh.
 - `CREWAI_TESTING=true` is set by `main.py` so CrewAI does not prompt to upload traces or write `CREWAI_TRACING_ENABLED` into `.env`.
 - Repo `.venv` at the root is Python 3.9. Kickoff used `backend/.venv` (Python 3.10). That directory is gitignored.
-- Frontend remains on stubs.
+- The intake screen calls `POST /prep`. `frontend/src/stub.ts` is unused by that screen.
 
 ## Open Questions
 
@@ -74,3 +74,7 @@ CrewAI adapter. Pattern Decision is **workflow**: a Flow orders the steps, and e
 - Tools: Read SAD, existing crew YAML, CrewAI 0.203.2 Flow/Crew/tool sources in `backend/.venv`; Write the prep modules and this file; Shell for tool cap, crew assembly, and `python -m mea_prep.main`. Temperature: IDE default. The kickoff failed closed on missing credentials before any tool call.
 - Model: Cursor Grok 4.7
 - Doc sync: no descriptive updates (2026-11-20T00:14:00-05:00, `backend-eng`, `sync-docs`). No allowlisted descriptive doc stated a backend path, start command, or env key that this change made false. `setup.md` does not exist. The frontend client still does not call this runtime. Spec drift against the SAD first-increment sentence is reported to the operator and was not patched.
+- Timestamp: 2026-11-28T11:29:00-05:00
+- Persona id: `integration-eng`
+- Action: `sync-docs`
+- Operator approved all descriptive updates. The intro now records `POST /prep` in `backend/src/mea_prep/api.py`. The intake screen calls that route. SAD and `ux.md` were not edited.

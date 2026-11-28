@@ -38,6 +38,8 @@ class WebSearchInput(BaseModel):
 
 class WebSearchTool(BaseTool):
     name: str = "web_search"
+    # The tool text is the research answer, so the agent stops without a second model call.
+    result_as_answer: bool = True
     description: str = (
         "Return fixture public notes for an account or attendee. "
         "Each hit has a source_uri. This is not a live web index and it "

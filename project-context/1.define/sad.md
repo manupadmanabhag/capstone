@@ -101,6 +101,18 @@ Named model roles are **workflow steps** except PublicResearcher. The sequence i
 | FollowUpDrafter / SlackUpdateDrafter (later) | Summary + committed or drafted actions | SMTP/Slack clients | Unsent draft objects (`send_ready` / `post_ready` stay false) |
 | CrmProposalWriter (later) | Transcript quotes + mock CRM **read** | Write tools, email | Diff proposal only; store unchanged |
 
+**Feasibility verdict (2026-11-28).** Feasible with constraints. Monthly model spend for one AE is about **USD 0.33** on the typical week, and about **USD 1.30** if volume doubles and every meeting is the long tail. The ceiling beside it is MC-002: under **USD 0.50 per meeting cycle**, not a monthly cap. A person still has to accept a draft before any email or CRM write, so this price is not the price of unattended send.
+
+| | Typical | Long tail |
+|---|---|---|
+| Volume | 15 meetings/week, about 65/month (SAD: 10–20/week, one operator) | 20/week, about 90/month; sensitivity uses 2× volume |
+| Tokens / meeting cycle | about 24,000 in and 2,200 out across the six roles | about 48,000 in and 3,000 out if the transcript steps carry three times the context |
+| Price | `gpt-4o-mini` list price, USD 0.15 / 1M input and USD 0.60 / 1M output ([OpenAI pricing](https://developers.openai.com/api/docs/pricing), read 2026-11-28) | same rate card |
+| USD / meeting | about 0.005 | about 0.009 |
+| USD / month | 65 × 0.005 ≈ 0.33 | 130 × 0.010 ≈ 1.30 |
+
+The wired prep slice is two calls, not six. A rough prep is about 5,000 in and 600 out, under a tenth of a cent. The six-role total is an estimate: token counts are not on `prep_end` yet. A 10× miss on those counts is still under USD 0.50 per meeting on this tier. Swapping to a mid-tier model, or letting research loop without the existing caps, is what would press the ceiling. Do that only with the swap-as-release rule above.
+
 **Knowledge extension.** This capstone has **no private knowledge corpus** (no tenant docs, no indexed CRM, no meeting archive). Do **not** add RAG, embeddings, or a vector store. Public pages are reached with allowlisted `web_search` / `fetch_url` on PublicResearcher only; retrieved text is untrusted input (CR-002), not a retrieval index. Synthetic fixtures are operator-supplied files, not retrieved knowledge.
 
 **First backend increment (Sprint 3).** The tree has **two** specialists (`PublicResearcher`, `BriefComposer`) and **two** tasks (`research`, `compose_brief`). `PrepFlow` orders `research`, then `compose_brief`. The handoff is `research_notes` on Flow state. Each step is a one-task crew with `Process.sequential`. `allow_delegation` stays false. There is no manager. Remaining runtime roles stay specified here and are not Crew tasks until a later increment. Live search is not bound.
@@ -439,4 +451,9 @@ Error propagation: tool/model failure → envelope on the artifact card; approva
 - Prompt Trace: Operator asked for SAD from PRD/MRD/stories; workflow (CrewAI Flow) with bounded research agent; approval-queue FE; FastAPI; web search, mock CRM, email draft, Slack test workspace, synthetic transcripts; fail-closed side effects; untrusted transcripts/pages; evals from must-prove. Operator then accepted recommended gates: citation 0.90, action P/R 0.80, approval rate measure-only, combined $0.50 / 120 s cycle, prep p95 45 s. No secret values.  
 - Tools: Read Define artifacts and templates; Write `sad.md` and architecture HTML; Shell export runtime + diagram export/self_check. Temperature: IDE default.  
 - Model: Cursor Grok 4.6  
-- Diagrams: `project-context/diagrams/system-arch/mea-mvp-architecture.html` and `.svg`; type **architecture**; semantic pattern **secure paved road** (trust boundary + fail-closed writes); size `doc-inline`; `diagram-design` commit `0b9b10cab3dbf695642fa1a6c4b4f60df9083689`  
+- Diagrams: `project-context/diagrams/system-arch/mea-mvp-architecture.html` and `.svg`; type **architecture**; semantic pattern **secure paved road** (trust boundary + fail-closed writes); size `doc-inline`; `diagram-design` commit `0b9b10cab3dbf695642fa1a6c4b4f60df9083689`
+
+- Timestamp: 2026-11-28T11:55:00-05:00
+- Persona id: `system-arch` (operator-requested feasibility note on the LLM-by-role section)
+- Action: record the monthly cost and the verdict next to LLM by role. Pattern Decision, Control Register, and the role table were not changed.
+- Prompt Trace: Operator asked for a volume, token, and monthly-spend verdict beside LLM by role. Rate card is OpenAI `gpt-4o-mini` at USD 0.15 / 1M input and USD 0.60 / 1M output, read 2026-11-28. Token counts are estimates. No secret values.  

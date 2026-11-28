@@ -5,6 +5,9 @@ description = "Meeting Enablement Assistant — Sprint 3 CrewAI specialists (pre
 requires-python = ">=3.10"
 dependencies = [
   "crewai>=0.80.0,<1",
+  "fastapi>=0.115,<1",
+  "python-dotenv>=1.0,<2",
+  "uvicorn>=0.32,<1",
 ]
 
 [build-system]

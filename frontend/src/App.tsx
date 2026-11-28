@@ -1,16 +1,15 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import {
-  clearErrorScript,
-  getRunStatus,
-  startRun,
+  acceptDraft,
+  startPrep,
   type Attendee,
   type Claim,
   type DoneStatus,
   type Intake,
-} from "./stub"
+} from "./api"
 
-const RUN_HOLD_MS = 2000
+const PREP_TIMEOUT_MS = 60_000
 
 type Status = "idle" | "running" | "done" | "error"
 
@@ -64,6 +63,11 @@ function toIntake(account: string, objective: string, rows: AttendeeRow[]): Inta
   }
 }
 
+function newMeetingId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(4))
+  return `mtg_${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`
+}
+
 const screenName: Record<Status, string> = {
   idle: "Intake",
   running: "Running",
@@ -81,6 +85,7 @@ export function App() {
   const emailRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const runToken = useRef(0)
   const rowSeq = useRef(1)
+  const abortRef = useRef<AbortController | null>(null)
 
   const [account, setAccount] = useState("")
   const [objective, setObjective] = useState("")
@@ -91,6 +96,7 @@ export function App() {
   const [result, setResult] = useState<DoneStatus | null>(null)
   const [errorMessage, setErrorMessage] = useState("")
   const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [accepted, setAccepted] = useState(false)
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -119,10 +125,13 @@ export function App() {
 
   function resetToIdle(clearFields: boolean) {
     runToken.current += 1
+    abortRef.current?.abort()
+    abortRef.current = null
     setStatus("idle")
     setResult(null)
     setErrorMessage("")
     setStartedAt(null)
+    setAccepted(false)
     setMeetingId(null)
     setErrors(emptyErrors)
     if (clearFields) {
@@ -186,66 +195,55 @@ export function App() {
     return !next.account && !next.objective && !next.attendee && Object.keys(next.emails).length === 0
   }
 
-  function beginHold(token: number, runId: string) {
-    window.setTimeout(() => {
-      if (runToken.current !== token) return
-      const next = getRunStatus(runId)
+  async function runPrep(token: number, meetingId: string) {
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    const timer = window.setTimeout(() => controller.abort(), PREP_TIMEOUT_MS)
+    setMeetingId(meetingId)
+    setResult(null)
+    setErrorMessage("")
+    setErrors(emptyErrors)
+    setStartedAt(Date.now())
+    setNow(Date.now())
+    setAccepted(false)
+    setStatus("running")
+    try {
+      const next = await startPrep(
+        { meeting_id: meetingId, ...toIntake(account, objective, rows) },
+        controller.signal,
+      )
       if (runToken.current !== token) return
       if (next.status === "done") {
         setResult(next)
         setStatus("done")
-        setStartedAt(null)
         return
       }
-      if (next.status === "error") {
-        setErrorMessage(next.message)
-        setStatus("error")
-        setStartedAt(null)
-      }
-    }, RUN_HOLD_MS)
+      setErrorMessage(next.message)
+      setStatus("error")
+    } catch {
+      if (runToken.current !== token) return
+      setErrorMessage("The prep request did not finish.")
+      setStatus("error")
+    } finally {
+      window.clearTimeout(timer)
+      if (runToken.current === token) setStartedAt(null)
+    }
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (status !== "idle") return
     if (!validate()) return
-    const started = startRun(toIntake(account, objective, rows))
     const token = runToken.current + 1
     runToken.current = token
-    setMeetingId(started.meeting_id)
-    setResult(null)
-    setErrorMessage("")
-    setErrors(emptyErrors)
-    const first = getRunStatus(started.run_id)
-    if (first.status === "error") {
-      setErrorMessage(first.message)
-      setStatus("error")
-      setStartedAt(null)
-      return
-    }
-    setStartedAt(Date.now())
-    setNow(Date.now())
-    setStatus("running")
-    beginHold(token, started.run_id)
+    void runPrep(token, newMeetingId())
   }
 
   function onRetry() {
-    const restarted = clearErrorScript()
     const token = runToken.current + 1
     runToken.current = token
-    setMeetingId(restarted.meeting_id)
-    setResult(null)
-    setErrorMessage("")
-    const first = getRunStatus(restarted.run_id)
-    if (first.status === "error") {
-      setErrorMessage(first.message)
-      setStatus("error")
-      return
-    }
-    setStartedAt(Date.now())
-    setNow(Date.now())
-    setStatus("running")
-    beginHold(token, restarted.run_id)
+    void runPrep(token, meetingId ?? newMeetingId())
   }
 
   const elapsed = startedAt === null ? "0:00" : formatElapsed(now - startedAt)
@@ -402,7 +400,19 @@ export function App() {
         </section>
       ) : null}
 
-      {status === "done" && result ? <Brief result={result} intake={toIntake(account, objective, rows)} onReset={onReset} /> : null}
+      {status === "done" && result ? (
+        <Brief
+          result={result}
+          intake={toIntake(account, objective, rows)}
+          accepted={accepted}
+          onAccept={() => {
+            void acceptDraft(result.run_id).then((next) => {
+              if (next === "accepted") setAccepted(true)
+            })
+          }}
+          onReset={onReset}
+        />
+      ) : null}
 
       {status === "error" ? (
         <section className="error-panel">
@@ -427,10 +437,14 @@ export function App() {
 function Brief({
   result,
   intake,
+  accepted,
+  onAccept,
   onReset,
 }: {
   result: DoneStatus
   intake: Intake
+  accepted: boolean
+  onAccept: () => void
   onReset: () => void
 }) {
   const cited = result.claims.filter(hasSource)
@@ -497,13 +511,17 @@ function Brief({
           </div>
         ))}
       </dl>
-      {result.search_failure ? null : (
-        <div className="actions">
+      {accepted ? <p className="reassurance">You accepted this draft. Nothing was sent.</p> : null}
+      <div className="actions">
+        <button className="primary" type="button" onClick={onAccept} disabled={accepted}>
+          Accept draft
+        </button>
+        {result.search_failure ? null : (
           <button type="button" onClick={onReset}>
             Reset
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </article>
   )
 }

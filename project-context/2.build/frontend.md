@@ -16,9 +16,9 @@ The last sentence is the approved journey line. This spec does not render `estim
 
 ## 2. Screens / states
 
-Four reachable states. Each screen shows a status line whose text is `idle`, `running`, `done`, or `error`. Routes follow `ux.md`: intake is `/meetings/new`; running, done, and error are `/meetings/:id`. The id is the dummy `meeting_id` from `startRun`.
+Four reachable states. Each screen shows a status line whose text is `idle`, `running`, `done`, or `error`. Routes follow `ux.md`: intake is `/meetings/new`; running, done, and error are `/meetings/:id`. The id is the `meeting_id` the client sends on `POST /prep`.
 
-Visible controls in this slice: **Run prep**, **Reset**, and, on error only, **Retry prep**. **Add attendee** and **Remove** are intake-row controls on the idle form. They are not a second product flow.
+Visible controls in this slice: **Run prep**, **Reset**, **Accept draft** on a finished brief, and, on error only, **Retry prep**. **Accept draft** records the person and sends nothing. **Add attendee** and **Remove** are intake-row controls on the idle form. They are not a second product flow.
 
 **Reset** is visible on every state. It returns the AE to idle and does not open another workflow.
 
@@ -50,9 +50,9 @@ Title and company may be blank. Work email may be blank. Account, objective, and
 |---|---|
 | Route | `/meetings/:id` |
 | What the AE sees | Status `running`. Intake summary (account, objective, attendee names) so the page is not blank. Task line “Preparing brief.” Elapsed time from 0:00, updated each second. “Nothing is sent. This only drafts a brief.” “Usually under 45 seconds.” A polite live region announces “Preparing brief” once and does not announce every second. **Run prep** stays in the tab order, `disabled`, accessible name “Run prep”, state unavailable. **Reset** is visible. No claim text, no suggestion text, no unverified text, no omitted-gap sentence, and no fake stage percentage. |
-| Next useful action | Wait on this page until the stub reaches done or error. **Reset** returns to idle. |
+| Next useful action | Wait on this page until `POST /prep` returns done or error. **Reset** returns to idle. |
 
-While status is `running`, register a `beforeunload` listener so refresh or close asks the browser’s own confirm. Clear that listener when the stub reaches done or error, and clear it when **Reset** leaves the page. The stub request does not survive a reload. After a reload that abandons a run whose `startRun` already returned, **Retry prep** is not on the idle form; the AE uses **Run prep** again. If the client still holds `meeting_id` when the failure is the error state below, retry uses that id.
+While status is `running`, register a `beforeunload` listener so refresh or close asks the browser’s own confirm. Clear that listener when `POST /prep` returns done or error, and clear it when **Reset** leaves the page. The open request does not survive a reload. After a reload that abandons a run, **Retry prep** is not on the idle form; the AE uses **Run prep** again. If the client still holds `meeting_id` when the failure is the error state below, retry uses that id.
 
 ### Done
 
@@ -71,25 +71,25 @@ The default done payload below uses `search_failure: false` and includes cited c
 | | |
 |---|---|
 | Route | `/meetings/:id` |
-| What the AE sees | Status `error`. “Prep did not finish. Nothing was sent. Your intake is still here.” The stub `message` may follow that sentence. No claim list, no suggestion list, no gap sentence, and no search-failure banner. Intake values stay on the client. **Retry prep** is visible. **Reset** is visible. |
+| What the AE sees | Status `error`. “Prep did not finish. Nothing was sent. Your intake is still here.” The error `message` may follow that sentence. No claim list, no suggestion list, no gap sentence, and no search-failure banner. Intake values stay on the client. **Retry prep** is visible. **Reset** is visible. |
 | Next useful action | **Retry prep**. **Reset** returns to idle when the fields need to change before another run. |
 
-**Retry prep** does not call `startRun`. It keeps the same `meeting_id` and runs the prep half of the gesture again through the stub. The AE does not see a separate create button.
+**Retry prep** sends `POST /prep` again and keeps the same `meeting_id`. The AE does not see a separate create button.
 
 Search failure that still returns a brief is the done state, not this panel.
 
 ## 3. Stub contract
 
-Client stubs only. The UI does not call FastAPI, CrewAI, `fetch`, or any other network client. `GET /runs/{run_id}` is not this stub. No tool trace is returned.
+Run prep calls `POST /prep` through the Vite dev proxy. The screen no longer uses `startRun` or `getRunStatus`. `GET /runs/{run_id}` is not this call. No tool trace is returned.
 
-`ux.md` §2 maps **Run prep** to one gesture: `POST /meetings` with `{account, attendees[], objective}`, then `POST /meetings/{id}/prep`. These two stubs stand in for that gesture.
+`ux.md` §2 maps **Run prep** to one gesture: `POST /meetings` with `{account, attendees[], objective}`, then `POST /meetings/{id}/prep`. The button sends one `POST /prep` with the intake instead of those two calls. `frontend/src/stub.ts` still defines the old pair, and the screen does not call it.
 
 | Stub | Stands in for | Returns |
 |---|---|---|
 | `startRun(intake)` | Both posts as one **Run prep** | `{ meeting_id, run_id }` |
 | `getRunStatus(run_id)` | The non-streaming wait until that run record is complete | `idle`, `running`, `done`, or `error`. The done result includes the brief payload. |
 
-`startRun` is called only from idle after validation succeeds. On success the client navigates to `/meetings/:id` and sets status `running`.
+`startPrep` is called from idle after validation succeeds, and again from **Retry prep**. The client navigates to `/meetings/:id` and sets status `running` before the response returns.
 
 ```text
 startRun(intake) → { "meeting_id": "mtg_dummy_001", "run_id": "run_dummy_001" }
@@ -177,18 +177,17 @@ Error payload:
 }
 ```
 
-`search_failure` is a client-stub field so the done screen can show the `ux.md` banner. The default payload leaves it false. It is not a live API schema.
+`search_failure` is on the `POST /prep` done body so the done screen can show the `ux.md` banner.
 
 ## 4. Out of scope
 
 - Auth, including the `ux.md` permission state and any role picker or SSO.
-- Streaming. The stub flips from `running` to a finished `done` or `error` record.
-- Live crew, FastAPI, and any real `POST /meetings` or `POST /meetings/{id}/prep`.
+- Streaming. `running` is the screen while `POST /prep` is open. The response is one `done` or `error` body.
 - A design-system package. Tokens stay in `ux.md`.
 - A second flow: queue, HITL, transcript or post-meeting packet, CRM, Slack, metrics, `/`, `/queue`, `/meetings/:id/artifacts/:artifactId`, and `/metrics/aggregate`.
 - Tool traces and `GET /runs/{run_id}`.
 - Cost and telemetry wiring. `estimated_usd`, latency, and the spend meter are Week 4.
-- `@integration.eng` work.
+- Further integration beyond `POST /prep`: queue, transcript, and HITL.
 - Chat, dashboard, approve, reject, send, or post.
 - Any client besides the Vite app in `frontend/`.
 
@@ -206,16 +205,16 @@ Error payload:
 
 ## Implementation
 
-- `frontend/src/stub.ts` exports `startRun` and `getRunStatus`. Neither function calls the network. `Retry prep` calls `clearErrorScript` and then `getRunStatus("run_dummy_001")`. It does not call `startRun`.
-- `frontend/src/App.tsx` waits 2000 ms (`RUN_HOLD_MS`) between the running result and the following `getRunStatus` call so the running screen can be read. That wait is a local timer.
+- `frontend/src/api.ts` exports `startPrep`. `App.tsx` calls it from **Run prep** and **Retry prep**. `frontend/src/stub.ts` still exports `startRun` and `getRunStatus`. The screen does not call them.
+- `frontend/src/App.tsx` stays on `running` until `POST /prep` returns or the 60 s client abort fires.
 - `/` and any unknown path replace to `/meetings/new`. That redirect is not a screen.
-- `setForceError` and `setSearchFailure` default to false. In the Vite dev server they are also `window.__prepStub`. The AE has no control that sets them. `setSearchFailure(true)` puts `search_failure: true` on the next done payload so the banner can be shown.
-- The done screen uses client intake for the title, the objective, and “From your intake.” Claims, suggestions, counts, and `search_failure` come from the stub payload. The `brief` string is not rendered.
+- `setForceError` and `setSearchFailure` remain on `frontend/src/stub.ts`. The screen does not import that module, so `window.__prepStub` is not installed.
+- The done screen uses client intake for the title, the objective, and “From your intake.” Claims, suggestions, counts, and `search_failure` come from the `POST /prep` body. The `brief` string is not rendered.
 - `npm run dev` in `frontend/` serves http://localhost:5173. `npm run build` typechecks and builds.
 
 ## Assumptions
 
-- `AAMAD_TARGET_RUNTIME` was unset. Resolved runtime for a future backend is `crewai` from `aamad.config.yml` `runtime.target`. This client does not call that runtime.
+- `AAMAD_TARGET_RUNTIME` was unset. Resolved runtime for a future backend is `crewai` from `aamad.config.yml` `runtime.target`. The client calls that runtime through `POST /prep`.
 - `project.mode` is `greenfield`. `ux.md` Approval `approved` and the operator’s `*develop-fe` request are the gates for this slice.
 - Week 4 deferral: `ux.md` §2 “What they get”, brief hierarchy item 8, the populated row of the state matrix, and UX-009 put `estimated_usd` and latency on the done screen. This spec does not render them and does not wire a spend meter. `cited_claim_count` and `factual_claim_count` stay on the done payload so the omitted-gap sentence can render. They are not cost telemetry.
 - Conflict with `ux.md`, recorded and not patched: `ux.md` §2 says there is no Cancel control, and the return path is **Edit intake** (hierarchy items 1 and 9, empty-brief and populated and partial rows, UX-012). This slice’s visible return control is **Reset**, including in the search-failure banner. **Retry prep** on error is unchanged from `ux.md`. The operator accepted this by requesting `*develop-fe` on this spec.
@@ -227,7 +226,7 @@ Error payload:
 
 ## Open Questions
 
-- None for this slice. The client is `frontend/`. `setForceError(true)` selects the error script. `setSearchFailure(true)` selects the banner fixture. Both default to false.
+- None for this slice. The client is `frontend/`. `POST /prep` is the live call. `setForceError` and `setSearchFailure` stay on `frontend/src/stub.ts` and are not wired to the screen.
 
 ## Audit
 
@@ -256,3 +255,11 @@ Error payload:
 - Persona id: `frontend.eng`
 - Action: `sync-docs`
 - Doc sync: no descriptive updates. Spec drift is reported to the operator and was not patched.
+- Timestamp: 2026-11-28T12:00:00-05:00
+- Persona id: `integration-eng`
+- Action: `sync-docs`
+- Operator approved the descriptive update. The visible-controls sentence now includes **Accept draft**. `ux.md` was not edited.
+- Timestamp: 2026-11-28T11:29:00-05:00
+- Persona id: `integration-eng`
+- Action: `sync-docs`
+- Operator approved all descriptive updates. Replaced the sentences that still said the screen used `startRun`, `getRunStatus`, and a local stub wait. `POST /prep` is the live call. SAD and `ux.md` were not edited.
