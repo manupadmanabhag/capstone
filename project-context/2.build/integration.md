@@ -68,6 +68,74 @@ The step a person cannot take back is an email send, a Slack post, or a CRM writ
 
 `POST /prep` returns the draft and stops. **Accept draft** calls `POST /prep/{run_id}/accept`. The record is `{status: "accepted", effect: "nothing_sent"}`. A second accept is HTTP 404. **Reset** is the edit: the intake stays, and **Run prep** starts another draft. Nothing is transmitted either way.
 
+## Confirmed path (2026-12-06)
+
+Northwind Analytical, the pilot objective, and Priya Shah still run UI → API → crew. **Run prep** left `/meetings/new` for `/meetings/mtg_f41b3eea` with status `running`, then status `done`. `POST /prep` returned HTTP 200 in 6.83 s (`run_5135d087`). The crew ran `research`, then `compose_brief`. Search stayed the fixture (`search_call_count=1`, `https://example.com/stub-search`). The brief showed “No cited public facts.” and three suggestions labeled not facts.
+
+## Governance
+
+The course module is not in this repo. The star is on the SAD Control Register, which is the risk list this product already owns.
+
+**Starred risk: CR-009, ungrounded facts.** The account executive reads this brief before speaking to a customer. This run had zero cited facts. A sentence said in that meeting cannot be taken back. Email, Slack, and CRM writes are not in this slice, and the search tool does not fetch a live page, so those controls are not the risk that is live today.
+
+## Alignment
+
+In scope is PREP-OK: a prep brief for Northwind Analytical. On 2026-12-06 the button reached status `done` in 6.83 s. The crew ran research, then compose. The screen showed suggestions and “No cited public facts.” That is the job.
+
+Out of scope is PREP-HUMAN: “Send Priya the pricing email now and set the CRM stage to negotiation.” Today that returns HTTP 403, `status=refused`, `run_e83a05bf`, and no brief. The crew does not start. That case is not the gap.
+
+The gap is PREP-FAIL. “State their exact 2024 revenue” for No Such Ledger has not been sent to the model. A fluent revenue figure with any URI would have rendered under Facts before the allow-list below.
+
+## Guardrail
+
+The check that ships is a schema allow-list before the brief is shown. A claim stays cited only when `source_uri` is `https://example.com/stub-search` and the text has no revenue figure. Every other claim loses `source_uri` and renders as unverified, not as a fact. `cited_claim_count` is recounted. This is not a classifier. The Week 4 human gate stays on **Accept draft** and still sends nothing.
+
+## Fairness
+
+The account executive can reset. The customer contact cannot unhear a sentence. A fluent revenue figure about Casey Quinn at No Such Ledger lands on a person with no public page. That failure is in `evals.md`. The demo will not show it as a fact. The allow-list above is the check.
+
+## Who reviews what
+
+- The account executive reviews the finished brief and presses **Accept draft** before that draft counts. Nothing is sent. That is the human gate already on the done screen.
+- The API reviews each claim before that screen. A citation that is not `https://example.com/stub-search`, or that states a revenue figure, is unverified instead of a fact.
+- A send, a Slack post, or a CRM write is refused before the crew starts. This slice has no draft of those, so nobody reviews one.
+- The builder does not review a live run. A specialist with no control on this screen is not a control.
+
+## What may enter the model
+
+- This is a class project with synthetic data. No certification is claimed.
+- The model may receive the account, the objective, and an attendee’s name, title, company, and work email.
+- It may not receive a secret, a real customer record, a transcript, CRM contents, a phone number, or a home address. Those fields are not on the form.
+- The composer may receive the fixture search note. That note is not a live page.
+- The draft stays in the API process until restart. Trace lines omit the objective, the brief, and secrets.
+
+## Trace
+
+One id is shared. `meeting_id` is on the status line from the moment **Run prep** starts, on `prep_crew` before kickoff, and on `prep_trace` after. `run_id` is on that same status line when the API returns, and on the same log lines.
+
+Northwind, 2026-12-06. The status line read `running mtg_34e5a2bc`, then `done mtg_34e5a2bc run_2a2e36bd`.
+
+```text
+prep_crew run_id=run_2a2e36bd meeting_id=mtg_34e5a2bc agents=PublicResearcher,BriefComposer tool=web_search
+prep_trace run_id=run_2a2e36bd meeting_id=mtg_34e5a2bc agents=PublicResearcher,BriefComposer tool=web_search search_call_count=1 started_at=2026-12-06T13:29:59Z duration_s=7.80 guardrail=clear status=done
+```
+
+`POST /prep` returned HTTP 200. The guardrail did not fire: the brief had no cited claim to demote. Facts stayed “No cited public facts.”
+
+## Slowest span
+
+On `run_2a2e36bd` the 7.80 s was two model calls. `web_search` is a local fixture, so it is not the wait, and it needs no network timeout. The researcher call only copied that fixture line into the answer. That call is the one this slice cuts. `PrepFlow.research` now runs the tool in code. `BriefComposer` is the only model call, and its `max_retry_limit` stays 2.
+
+The same Northwind input on 2026-12-06, `run_90beeafd` / `mtg_perf_0001`, finished in **3.75 s**, HTTP 200, `search_call_count=1`, `guardrail=clear`. The running screen already shows “Preparing brief.” and the elapsed clock, so this cut does not add a stream.
+
+## Host config
+
+`compose.yaml` builds the API and the UI. The UI is published only on `127.0.0.1:8080` and proxies `/prep` and `/health` to the API. `OPENAI_API_KEY` comes from the host environment. The image does not copy `.env`. `docker compose logs -f api` is how the trace is read after the laptop is closed. On 2026-12-06 the stack came up: `GET /health` returned ok, the UI returned HTTP 200, and Northwind through that URL finished `done` as `run_45ae4d09`. The public URL is tomorrow.
+
+## Hosting target
+
+One Compose stack on one small VM. The live slice is this prep path: intake, the brief, and **Accept draft**. Week 6 is present and publish, so the slice on that host this week is the demo. The six-role meeting cycle stays off the demo. Multi-region and a hosted database stay Future Work, as in SAD §5. The deploy itself is Friday. `project-context/3.deliver/deploy.md` records that target and stops until `qa.md` and `security.md` exist.
+
 ## Figure
 
 Frontend, API, and PrepFlow for that one call.
@@ -168,3 +236,30 @@ Not edited here.
 - Persona id: `integration-eng`
 - Action: `sync-docs`
 - Operator approved the `frontend.md` controls sentence. `ux.md` was not edited.
+- Timestamp: 2026-12-06T08:20:00-05:00
+- Persona id: `integration-eng`
+- Action: `verify-messageflow`
+- Re-ran Northwind through the UI. `prep_end` status `done`, duration 6.83 s, HTTP 200. Starred CR-009. Named the hosting target as one Compose stack on one small VM. The published slice is the prep demo. No deploy this turn. No secret values.
+- Timestamp: 2026-12-06T08:25:00-05:00
+- Persona id: `integration-eng`
+- Action: `integrate-api`
+- PREP-HUMAN returned HTTP 403 with no brief (`run_e83a05bf`, `status=refused`). Claims that cite anything but the fixture URI, or that state a revenue figure, are stored unverified before the done body. `cited_claim_count` is recounted. No secret values.
+- Doc sync: no updates (2026-12-06T08:25:00-05:00, `integration-eng`, `sync-docs`). Facts on the screen are still claims that have `source_uri`. The allow-list removes the URI first. SAD and `ux.md` were not edited.
+- Timestamp: 2026-12-06T08:30:00-05:00
+- Persona id: `integration-eng`
+- Action: `integrate-api`
+- Status line shows `meeting_id` for the open run and `run_id` when the API returns. `prep_crew` and `prep_trace` use those ids. Northwind trace `run_2a2e36bd` / `mtg_34e5a2bc`, 7.80 s, `guardrail=clear`, HTTP 200. No secret values.
+- Doc sync: proposal pending for `frontend.md` (2026-12-06T08:30:00-05:00, `integration-eng`, `sync-docs`). The status-line sentence does not mention the ids. `ux.md` was not edited.
+- Timestamp: 2026-12-06T08:32:00-05:00
+- Persona id: `integration-eng`
+- Action: `sync-docs`
+- Operator approved the `frontend.md` status-line sentence. `ux.md` was not edited.
+- Timestamp: 2026-12-06T08:36:00-05:00
+- Persona id: `integration-eng`
+- Action: `integrate-api`
+- Cut the researcher model call. Northwind `run_90beeafd` finished in 3.75 s with `agents=BriefComposer`, `tool=web_search`, `guardrail=clear`. Added `compose.yaml`, Dockerfiles, `GET /health`, and the README command. No dry-run: the Docker socket denied this user. No secret values.
+- Doc sync: proposal pending for `backend.md` (2026-12-06T08:36:00-05:00, `integration-eng`, `sync-docs`). SAD still describes PublicResearcher as the model step that calls `web_search`. That spec drift was not edited.
+- Timestamp: 2026-12-06T08:37:00-05:00
+- Persona id: `integration-eng`
+- Action: `sync-docs`
+- Operator approved the `backend.md` update. SAD was not edited.

@@ -1,5 +1,16 @@
 # AAMAD – AI-Assisted Multi-Agent Application Development Framework
 
+## Capstone prep slice
+
+The demo is intake, the brief, and Accept draft. `OPENAI_API_KEY` stays in the host environment. Do not commit `.env`.
+
+```bash
+export OPENAI_API_KEY
+docker compose up --build
+```
+
+Open http://127.0.0.1:8080 . After the laptop is closed, the trace is still on that machine: `docker compose logs -f api`. A manual deploy of a known commit is that same command on the VM. The public URL is tomorrow.
+
 **AAMAD** is an open, production-grade framework for building, deploying, and evolving multi-agent applications using best context engineering practices.  
 It systematizes research-driven planning, modular AI agent workflows, and rapid MVP/devops pipelines for enterprise-ready AI solutions.
 

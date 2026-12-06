@@ -16,7 +16,7 @@ The last sentence is the approved journey line. This spec does not render `estim
 
 ## 2. Screens / states
 
-Four reachable states. Each screen shows a status line whose text is `idle`, `running`, `done`, or `error`. Routes follow `ux.md`: intake is `/meetings/new`; running, done, and error are `/meetings/:id`. The id is the `meeting_id` the client sends on `POST /prep`.
+Four reachable states. Each screen shows a status line whose text is `idle`, `running`, `done`, or `error`. After **Run prep**, that line also shows the `meeting_id`. When the API returns, it also shows the `run_id`. Routes follow `ux.md`: intake is `/meetings/new`; running, done, and error are `/meetings/:id`. The id is the `meeting_id` the client sends on `POST /prep`.
 
 Visible controls in this slice: **Run prep**, **Reset**, **Accept draft** on a finished brief, and, on error only, **Retry prep**. **Accept draft** records the person and sends nothing. **Add attendee** and **Remove** are intake-row controls on the idle form. They are not a second product flow.
 
@@ -259,6 +259,10 @@ Error payload:
 - Persona id: `integration-eng`
 - Action: `sync-docs`
 - Operator approved the descriptive update. The visible-controls sentence now includes **Accept draft**. `ux.md` was not edited.
+- Timestamp: 2026-12-06T08:32:00-05:00
+- Persona id: `integration-eng`
+- Action: `sync-docs`
+- Operator approved the status-line sentence. It now includes `meeting_id` during the run and `run_id` when the API returns. `ux.md` was not edited.
 - Timestamp: 2026-11-28T11:29:00-05:00
 - Persona id: `integration-eng`
 - Action: `sync-docs`

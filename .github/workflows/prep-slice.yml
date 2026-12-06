@@ -1,0 +1,23 @@
+name: prep-slice
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install
+        run: pip install -e backend
+      - name: smoke
+        working-directory: backend
+        run: |
+          PYTHONPATH=src python -c "from mea_prep.api import _claims_safe_to_cite, health; from mea_prep.tools.web_search import FIXTURE_URI; kept = _claims_safe_to_cite([{'claim_text': '2024 revenue was 4 million.', 'source_uri': FIXTURE_URI}]); assert 'source_uri' not in kept[0]; assert health()['status'] == 'ok'"
+      - name: compose config
+        run: docker compose config >/dev/null

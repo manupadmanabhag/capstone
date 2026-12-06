@@ -93,6 +93,7 @@ export function App() {
   const [errors, setErrors] = useState<FieldErrors>(emptyErrors)
   const [status, setStatus] = useState<Status>("idle")
   const [meetingId, setMeetingId] = useState<string | null>(null)
+  const [runId, setRunId] = useState("")
   const [result, setResult] = useState<DoneStatus | null>(null)
   const [errorMessage, setErrorMessage] = useState("")
   const [startedAt, setStartedAt] = useState<number | null>(null)
@@ -133,6 +134,7 @@ export function App() {
     setStartedAt(null)
     setAccepted(false)
     setMeetingId(null)
+    setRunId("")
     setErrors(emptyErrors)
     if (clearFields) {
       rowSeq.current += 1
@@ -201,6 +203,7 @@ export function App() {
     abortRef.current = controller
     const timer = window.setTimeout(() => controller.abort(), PREP_TIMEOUT_MS)
     setMeetingId(meetingId)
+    setRunId("")
     setResult(null)
     setErrorMessage("")
     setErrors(emptyErrors)
@@ -216,10 +219,12 @@ export function App() {
       if (runToken.current !== token) return
       if (next.status === "done") {
         setResult(next)
+        setRunId(next.run_id)
         setStatus("done")
         return
       }
       setErrorMessage(next.message)
+      setRunId(next.run_id)
       setStatus("error")
     } catch {
       if (runToken.current !== token) return
@@ -253,7 +258,11 @@ export function App() {
     <main className="wrap">
       <p className="product">Meeting Enablement Assistant</p>
       <p className="screen-name">{screenName[status]}</p>
-      <p className="status">{status}</p>
+      <p className="status">
+        <span>{status}</span>
+        {meetingId ? <span className="trace-id"> {meetingId}</span> : null}
+        {runId ? <span className="trace-id"> {runId}</span> : null}
+      </p>
       <div className="live" aria-live="polite">
         {status === "running" ? "Preparing brief" : ""}
       </div>

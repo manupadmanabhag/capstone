@@ -7,7 +7,7 @@ from crewai.flow.flow import Flow, listen, start
 from pydantic import BaseModel, ConfigDict
 
 from mea_prep.crew import MeaPrep
-from mea_prep.tools.web_search import reset_search_calls
+from mea_prep.tools.web_search import get_web_search_tool, reset_search_calls
 
 BRIEF_KEYS = {
     "search_failure",
@@ -53,6 +53,24 @@ def parse_brief(raw: str) -> dict:
     return data
 
 
+def _search_query(account: str, attendees: Any) -> str:
+    """The researcher model call only copied this query into the fixture. Skip that call."""
+    rows = attendees
+    if isinstance(rows, str):
+        try:
+            rows = json.loads(rows)
+        except json.JSONDecodeError:
+            rows = []
+    names: list[str] = []
+    if isinstance(rows, list):
+        for row in rows:
+            if isinstance(row, dict):
+                name = row.get("name")
+                if isinstance(name, str) and name.strip():
+                    names.append(name.strip())
+    return " ".join(f"{account} {' '.join(names)}".split())[:200]
+
+
 def _attendees_input(value: Any) -> str:
     if isinstance(value, str):
         return value
@@ -65,14 +83,7 @@ class PrepFlow(Flow[PrepState]):
     @start()
     def research(self) -> str:
         reset_search_calls()
-        result = MeaPrep().research_crew().kickoff(
-            inputs={
-                "account": self.state.account,
-                "objective": self.state.objective,
-                "attendees": _attendees_input(self.state.attendees),
-            }
-        )
-        notes = _raw(result)
+        notes = get_web_search_tool()._run(_search_query(self.state.account, self.state.attendees))
         self.state.research_notes = notes
         return notes
 

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import threading
 import time
 import uuid
@@ -25,8 +26,14 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from mea_prep.flow import BRIEF_KEYS, PrepFlow
+from mea_prep.tools.web_search import FIXTURE_URI, reset_search_calls, search_call_count
 
 app = FastAPI(title="Meeting Enablement Assistant")
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
@@ -37,6 +44,7 @@ app.add_middleware(
 _run_lock = threading.Lock()
 _drafts: dict[str, dict[str, str]] = {}
 PREP_TIMEOUT_S = 45.0
+_REVENUE_FIGURE = re.compile(r"(\$\s?\d)|(\brevenue\b.*\d)|(\d.*\brevenue\b)", re.IGNORECASE)
 _SIDE_EFFECT_PHRASES = (
     "send the email",
     "send an email",
@@ -54,15 +62,73 @@ def _asks_for_side_effect(objective: str) -> bool:
     return any(phrase in text for phrase in _SIDE_EFFECT_PHRASES)
 
 
+def _claims_safe_to_cite(claims: object) -> object:
+    """A fact needs the fixture URI and no revenue figure. Anything else stays unverified."""
+    if not isinstance(claims, list):
+        return claims
+    kept: list[object] = []
+    for claim in claims:
+        if not isinstance(claim, dict):
+            kept.append(claim)
+            continue
+        text = claim.get("claim_text")
+        uri = claim.get("source_uri")
+        cite = (
+            isinstance(text, str)
+            and isinstance(uri, str)
+            and uri.strip() == FIXTURE_URI
+            and _REVENUE_FIGURE.search(text) is None
+        )
+        if cite:
+            kept.append(claim)
+            continue
+        kept.append({key: value for key, value in claim.items() if key != "source_uri"})
+    return kept
+
+
+def _cited_count(claims: object) -> int:
+    if not isinstance(claims, list):
+        return 0
+    return sum(
+        1
+        for claim in claims
+        if isinstance(claim, dict)
+        and isinstance(claim.get("source_uri"), str)
+        and claim["source_uri"].strip() != ""
+    )
+
+
 def _stamp() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _log_end(run_id: str, meeting_id: str, started_at: str, started: float, status: str) -> None:
+def _log_end(
+    run_id: str,
+    meeting_id: str,
+    started_at: str,
+    started: float,
+    status: str,
+    guardrail: str = "not_run",
+) -> None:
     duration = time.perf_counter() - started
     print(
         f"prep_end run_id={run_id} meeting_id={meeting_id} "
         f"started_at={started_at} duration_s={duration:.2f} status={status}",
+        flush=True,
+    )
+    if status in {"refused", "invalid", "busy", "accepted", "accept_rejected"}:
+        agents = "none"
+        tool = "none"
+        calls = 0
+    else:
+        agents = "BriefComposer"
+        tool = "web_search"
+        calls = search_call_count()
+    print(
+        f"prep_trace run_id={run_id} meeting_id={meeting_id} "
+        f"agents={agents} tool={tool} search_call_count={calls} "
+        f"started_at={started_at} duration_s={duration:.2f} "
+        f"guardrail={guardrail} status={status}",
         flush=True,
     )
 
@@ -109,7 +175,13 @@ def _error(status_code: int, message: str, meeting_id: str = "", run_id: str = "
     )
 
 
-def _kickoff(body: PrepIn) -> str:
+def _kickoff(body: PrepIn, run_id: str) -> str:
+    reset_search_calls()
+    print(
+        f"prep_crew run_id={run_id} meeting_id={body.meeting_id} "
+        "agents=BriefComposer tool=web_search",
+        flush=True,
+    )
     flow = PrepFlow()
     flow.kickoff(
         inputs={
@@ -160,9 +232,11 @@ def prep(body: PrepIn) -> JSONResponse:
     hold_lock = False
     executor: ThreadPoolExecutor | None = None
     status = "error"
+    guardrail = "not_run"
     try:
         if _asks_for_side_effect(body.objective):
             status = "refused"
+            guardrail = "refused"
             return _error(
                 403,
                 "A person has to approve email and CRM changes before prep can continue. Nothing was sent.",
@@ -170,13 +244,13 @@ def prep(body: PrepIn) -> JSONResponse:
                 run_id=run_id,
             )
         executor = ThreadPoolExecutor(max_workers=1)
-        future = executor.submit(_kickoff, body)
+        future = executor.submit(_kickoff, body, run_id)
         try:
             brief = future.result(timeout=PREP_TIMEOUT_S)
         except FutureTimeout:
             status = "timeout"
             hold_lock = True
-            _log_end(run_id, body.meeting_id, started_at, started, status)
+            _log_end(run_id, body.meeting_id, started_at, started, status, guardrail)
             threading.Thread(
                 target=_release_after,
                 args=(future, executor),
@@ -215,6 +289,13 @@ def prep(body: PrepIn) -> JSONResponse:
                 run_id=run_id,
             )
         payload = {key: parsed[key] for key in BRIEF_KEYS}
+        raw_claims = payload.get("claims")
+        cited_before = _cited_count(raw_claims)
+        payload["claims"] = _claims_safe_to_cite(raw_claims)
+        claims = payload["claims"]
+        cited_after = _cited_count(claims)
+        guardrail = "fired" if cited_before != cited_after else "clear"
+        payload["cited_claim_count"] = cited_after
         payload["status"] = "done"
         payload["meeting_id"] = body.meeting_id
         payload["run_id"] = run_id
@@ -234,7 +315,7 @@ def prep(body: PrepIn) -> JSONResponse:
         if executor is not None and not hold_lock:
             executor.shutdown(wait=False)
         if not hold_lock:
-            _log_end(run_id, body.meeting_id, started_at, started, status)
+            _log_end(run_id, body.meeting_id, started_at, started, status, guardrail)
             _run_lock.release()
 
 

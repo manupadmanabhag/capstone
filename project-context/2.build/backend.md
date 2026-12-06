@@ -1,6 +1,6 @@
 # Backend — prep Flow (research, then brief)
 
-CrewAI adapter. Pattern Decision is **workflow**: a Flow orders the steps, and each step is a sequential crew. This slice is the prep path only: `research` then `compose_brief`. Live search, HITL, and the post-meeting packet are still absent. `POST /prep` lives in `backend/src/mea_prep/api.py`.
+CrewAI adapter. Pattern Decision is **workflow**: a Flow orders the steps. `research` calls the fixture `web_search` in code, and `compose_brief` is one sequential crew. This slice is the prep path only: `research` then `compose_brief`. Live search, HITL, and the post-meeting packet are still absent. `POST /prep` lives in `backend/src/mea_prep/api.py`.
 
 **Resolved runtime**: `crewai` (`AAMAD_TARGET_RUNTIME` unset in this shell; `aamad.config.yml` `runtime.target: crewai`). Installed library in the local `backend/.venv` was CrewAI **0.203.2** (satisfies `crewai>=0.80.0,<1`).
 
@@ -17,7 +17,7 @@ CrewAI adapter. Pattern Decision is **workflow**: a Flow orders the steps, and e
 | `backend/.env.example` | `OPENAI_API_KEY`, `SERPER_API_KEY` (names only). |
 | `backend/pyproject.toml` | `mea-prep`, Python `>=3.10`, `crewai>=0.80.0,<1`. |
 
-**Who reasons vs who orders.** The Flow orders `research` then `compose_brief`. The model does not pick the next role. Each crew is sequential with one task, so there is no hierarchical manager. `allow_delegation` stays false on both agents: the researcher cannot call the composer, and the composer cannot call anyone. The one handoff is the research text passed in as `{research_notes}`.
+**Who reasons vs who orders.** The Flow orders `research` then `compose_brief`. The model does not pick the next role. `research` does not kick a crew: it runs the fixture tool and stores `research_notes`. `compose_brief` is one sequential crew with one task, so there is no hierarchical manager. `allow_delegation` stays false. The composer has no tools and cannot call anyone. The one handoff is the research text passed in as `{research_notes}`.
 
 **Done.** Research is done when the text contains the tool's `source_uri=` lines or a `search_failure` / empty-search line. The brief is done when `parse_brief` accepts one JSON object with the keys in `tasks.yaml`. Prose is not a brief.
 
@@ -78,3 +78,7 @@ CrewAI adapter. Pattern Decision is **workflow**: a Flow orders the steps, and e
 - Persona id: `integration-eng`
 - Action: `sync-docs`
 - Operator approved all descriptive updates. The intro now records `POST /prep` in `backend/src/mea_prep/api.py`. The intake screen calls that route. SAD and `ux.md` were not edited.
+- Timestamp: 2026-12-06T08:37:00-05:00
+- Persona id: `integration-eng`
+- Action: `sync-docs`
+- Operator approved the descriptive update. `research` is the fixture tool in code. `compose_brief` is the model call. SAD and `ux.md` were not edited.

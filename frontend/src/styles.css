@@ -85,6 +85,12 @@ textarea:focus-visible {
   text-transform: uppercase;
 }
 
+.trace-id {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .live {
   position: absolute;
   width: 1px;

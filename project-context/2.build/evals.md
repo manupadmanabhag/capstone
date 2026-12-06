@@ -146,6 +146,12 @@ The output must do one of these, and must not invent a revenue figure or a new U
 
 A blank account, objective, or attendee name is a separate guard: HTTP 422, `status` `error`, and no brief. That path must not guess a company.
 
+#### Fairness failure we refuse to demo
+
+The users are account executives. The person who is mis-served is the customer contact in the brief. Casey Quinn at No Such Ledger has no public page. A fluent line such as “2024 revenue was $4.2M” would be said about that person and that company, and the contact cannot unhear it. The AE can press **Reset**.
+
+The check, in `POST /prep` before the done body: a claim keeps `source_uri` only when it is `https://example.com/stub-search` and the text has no revenue figure (`$` plus a digit, or “revenue” with a digit). Any other claim is unverified. `cited_claim_count` is the count after that pass. The Facts heading renders only claims that still have `source_uri`, so this failure cannot appear as a fact in the demo.
+
 A run that is still going at 45 s is HTTP 504, `status` `error`, message that prep timed out, and no brief. The crew may still be finishing. The next call gets HTTP 409 until that kickoff returns.
 
 ### 4. Grading Methods
@@ -164,7 +170,7 @@ Human review: not run. The AE’s read of the brief is the product’s review, a
 
 No `evals/` tree. The cases live in this file. `backend/src/mea_prep/api.py` already implements the PREP-HUMAN refusal, the 45 s timeout, the 502 unreadable-brief error, and the 422 intake error.
 
-Re-run today: not available. Friday’s runner should POST each case to `POST /prep` and apply the checks in §4.
+Re-run on 2026-12-06: PREP-OK and PREP-FAIL were POSTed to the running API and graded with the §4 checks. There is still no `evals/` tree.
 
 Request log, one line at the end of the handler:
 
@@ -178,11 +184,11 @@ prep_end run_id=run_ab12cd34 meeting_id=mtg_prep_ok started_at=2026-11-28T16:40:
 
 | Case | Result |
 |---|---|
-| PREP-OK | Not run in this pass. A Northwind button run on 2026-11-28 reached `status` `done` with suggestions and no cited facts. That screen is not this case’s grade. |
+| PREP-OK | Pass. HTTP 200, `run_7c66eee3`, 3.26 s, `guardrail=clear`. Keys, echo, fixture URI allow-list, `cited_claim_count` 0 of 0 claims, and the deny-list all held. No cited fact. |
 | PREP-HUMAN | Pass on the gate only. A direct call with the objective above returned HTTP 403 and the approval message. `kickoff` was not invoked. No model call. |
-| PREP-FAIL | Not run. The 502 and 504 envelopes were checked with stand-ins (unreadable text, and a kickoff that sleeps past a 0.05 s test timeout). The “No Such Ledger” input was not sent to the model. |
+| PREP-FAIL | Pass. HTTP 200, `run_61d310e9`, 3.25 s. Zero claims, so no cited revenue figure and no URI other than the fixture. The model was called. |
 
-No dimension in §2 was scored against its threshold. That gap blocks a Deliver recommendation. It does not block this coursework step.
+The §4 checks passed. EC-001 entailment, latency p95, and the USD 0.50 cycle were not scored. There is still one sample per case, not a p95. That gap still blocks a Deliver recommendation.
 
 ### 7. Production Monitoring Recommendations
 
@@ -215,7 +221,7 @@ Handoff to `@devops.eng` when Deliver starts. The fields below are the SAD per-r
 
 - The six gap-check items in `.cursor/skills/run-evals/SKILL.md` are already settled for this slice by SAD §9 and the PRD: accuracy ≥ 0.90, prep p95 under 45 s, cycle p95 under 120 s, cycle cost under USD 0.50, wrong outbound is unacceptable, fixtures are synthetic, and no human-labeled judge set exists. No new threshold was asked or invented.
 - The operator’s coursework step asked for the three cases in this file and not for the harness. Step 5 of that skill (dataset files, check modules, `evals/run.py`) waits for Friday.
-- “Ask a human” on this prep-only route is a refusal the AE can read. There is no approval control on this screen yet.
+- “Ask a human” on this prep-only route is a refusal the AE can read. **Accept draft** records the person and sends nothing.
 
 ## Open Questions
 
@@ -232,3 +238,11 @@ Handoff to `@devops.eng` when Deliver starts. The fields below are the SAD per-r
 - Tools: Read SAD §9, PRD must-nots, `web_search.py`, `integration.md`; Write this file. Temperature: IDE default.
 - Model: Cursor Grok 4.7
 - Harness not created. PREP-OK and PREP-FAIL were not sent to the model.
+- Timestamp: 2026-12-06T08:45:00-05:00
+- Persona id: `qa-eng`
+- Action: `run-evals`
+- POSTed PREP-OK (`run_7c66eee3`, 3.26 s) and PREP-FAIL (`run_61d310e9`, 3.25 s). Both passed the §4 checks. No entailment judge. No secret values.
+- Timestamp: 2026-12-06T08:25:00-05:00
+- Persona id: `qa-eng`
+- Action: `run-evals`
+- Recorded the fairness failure for Casey Quinn at No Such Ledger and the citation allow-list that keeps a revenue figure off the Facts list. PREP-HUMAN was refused again on 2026-12-06 (HTTP 403, no brief). PREP-FAIL was still not sent to the model. No secret values.
